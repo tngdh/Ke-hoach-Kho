@@ -671,7 +671,7 @@ html.v2 body.has-sb #filters,html.v2 body.has-sb #ofilters{border:0!important;bo
 </head>
 <body>
 
-<div class="wrap" id="app"><div class="loading" id="loading">Đang đọc dữ liệu từ Google Sheets…</div></div>
+<div class="wrap" id="app"><div class="loading" id="loading"></div></div>
 
 <script>
 (function(){
@@ -1457,7 +1457,7 @@ function oagg(list){var ps={};list.forEach(function(r){ps[r.po+'|'+r.plan]=1});v
 function oPill(r){var s=oState(r);return s==='done'?'<span class="pill good">✓ Đã xuất</span>':s==='past'?'<span class="pill warn" title="Đã qua ngày kế hoạch nhưng chưa có Ngày GH thực tế">Chưa ghi GH thực tế</span>':'<span class="pill info">Chờ xuất</span>'}
 function tkPill(r){return r.tk?'<span class="pill good">Đã mở TK</span>':'<span class="pill crit">Chưa có TK</span>'}
 function cutTxt(r){return r.cut>=0?fmt(r.cut)+' '+hhmm(r.cm):'—'}
-function oWait(){return '<div class="loading">'+(OERR?'Không tải được dữ liệu kế hoạch xuất hàng.<br>'+esc(OERR)+'<br><br><button class="btn" id="oretry">Thử lại</button>':'Đang đọc dữ liệu kế hoạch xuất hàng…')+'</div>'}
+function oWait(){return '<div class="loading">'+(OERR?'Không tải được dữ liệu kế hoạch xuất hàng.<br>'+esc(OERR)+'<br><br><button class="btn" id="oretry">Thử lại</button>':'')+'</div>'}
 function bindWait(){var b=$('#oretry');if(b)b.onclick=function(){OERR='';render();loadOut(true)}}
 function rankBy(list,keyf,valf){var m={};list.forEach(function(r){var k=keyf(r)||'(trống)',o=m[k]||(m[k]={n:k,v:0,lot:0,sl:0,gt:0,set:{}}),pk=r.po+'|'+r.plan,nw=!o.set[pk];o.set[pk]=1;if(nw)o.lot++;if(valf===mv&&O.metric==='lot'){if(nw)o.v++}else o.v+=valf(r);o.sl+=r.sl;o.gt+=r.gt});
   return Object.keys(m).map(function(k){return m[k]}).sort(function(x,y){return y.v-x.v||y.lot-x.lot})}
@@ -1823,5 +1823,10 @@ load();
   document.addEventListener('touchend',keo,{passive:true});
 })();
 </script>
+<!-- lúc chờ dữ liệu chỉ hiện vòng xoay, không hiện chữ -->
+<style>
+.loading:empty::after{content:'';display:block;width:28px;height:28px;margin:40px auto;border-radius:50%;border:3px solid color-mix(in srgb,#2563c9 22%,transparent);border-top-color:#2563c9;animation:choTai .8s linear infinite}
+@keyframes choTai{to{transform:rotate(360deg)}}
+</style>
 </body>
 </html>
