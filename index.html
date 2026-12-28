@@ -1753,5 +1753,75 @@ initPresBar();
 load();
 })();
 </script>
+<!-- điện thoại: menu trượt (vuốt trái sang phải hoặc bấm ☰) và ghim phần tiêu đề. Muốn bỏ: xóa khối <style> và <script> này -->
+<style>
+#navbtn,#navmask,#navedge{display:none}
+@media (max-width:900px){
+  html,body{overscroll-behavior-x:none}
+  #navbtn{display:inline-flex;flex:none;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:1px solid var(--border-strong);border-radius:10px;background:var(--surface);color:var(--accent);cursor:pointer}
+  #navbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+  .top>.navhead{display:flex;align-items:center;gap:10px}
+  html body #app .layout .main>.top{position:sticky;top:0;z-index:40;margin:0 -8px;padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px;background:var(--bg);box-shadow:0 6px 8px -7px rgba(0,30,60,.35)}
+  html body #app .stickbar{position:static;margin-top:0}
+  /* gom tiêu đề ghim thành 2 dòng cho đỡ chiếm chỗ */
+  html body #app .main>.top>.frow{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px;width:100%}
+  html body #app .main>.top>.frow>.fld{flex:0 0 auto;gap:0;margin:0}
+  html body #app .main>.top>.frow>.fld>label{display:none}
+  html body #app .main>.top .dfield .dtxt{width:122px}
+  html body #app .main>.top .btn{padding:3px 8px}
+  html body #tabs#tabs{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:2px;position:fixed;top:0;bottom:0;left:0;width:min(290px,84vw);z-index:60;margin:0;padding:calc(10px + env(safe-area-inset-top,0px)) 10px calc(16px + env(safe-area-inset-bottom,0px));overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;border-radius:0;background:var(--surface);transform:translateX(-105%);visibility:hidden;transition:transform .22s,visibility .22s}
+  html body #tabs#tabs::before{content:'Menu';flex:none;font-size:24px;font-weight:800;color:var(--accent);padding:4px 8px}
+  html body #tabs#tabs .mgrp{flex:none;align-self:stretch;margin:0;padding:12px 8px 4px;font-size:11.5px}
+  html body #tabs#tabs .subnav{display:flex;flex-direction:column;flex:none;gap:2px}
+  html body #tabs#tabs .side-grp.tools{display:block;flex:none}
+  html body #tabs#tabs .nav{display:flex;flex:none;width:100%;justify-content:flex-start;white-space:normal;text-align:left;min-height:44px;padding:6px 10px;font-size:14px;gap:10px}
+  #navmask{display:block;position:fixed;inset:0;z-index:59;background:rgba(5,15,30,.45);opacity:0;visibility:hidden;transition:opacity .22s,visibility .22s;touch-action:none}
+  #navedge{display:block;position:fixed;left:0;top:35%;bottom:0;width:18px;z-index:29;touch-action:pan-y}
+  html.nav-open body #tabs#tabs{transform:none;visibility:visible}
+  html.nav-open #navmask{opacity:1;visibility:visible}
+  html.nav-open,html.nav-open body{overflow:hidden}
+  html.pres #navbtn{display:none}
+}
+@media (prefers-reduced-motion:reduce){#tabs,#navmask{transition:none!important}}
+</style>
+<script>
+(function(){
+  var root=document.documentElement;
+  function mo(on){root.classList.toggle('nav-open',on)}
+  var mask=document.createElement('div');mask.id='navmask';mask.onclick=function(){mo(false)};document.body.appendChild(mask);
+  var edge=document.createElement('div');edge.id='navedge';document.body.appendChild(edge);
+  /* trang được dựng sau khi tải xong dữ liệu nên chờ tiêu đề xuất hiện mới gắn nút */
+  function gan(){
+    var h=document.getElementById('h1t');
+    if(!h||document.getElementById('navbtn'))return;
+    var btn=document.createElement('button');btn.id='navbtn';btn.type='button';btn.setAttribute('aria-label','Mở menu');
+    btn.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+    btn.onclick=function(){mo(true)};
+    var box=h.parentNode;box.classList.add('navhead');box.insertBefore(btn,h);
+  }
+  new MutationObserver(gan).observe(document.getElementById('app'),{childList:true,subtree:true});gan();
+  document.addEventListener('click',function(e){if(e.target.closest('#tabs button'))mo(false)},true);  /* bắt trước khi menu được vẽ lại */
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')mo(false)});
+
+  var x=0,y=0,ok=false;
+  document.addEventListener('touchstart',function(e){
+    ok=e.touches.length===1&&window.innerWidth<=900&&!!document.getElementById('tabs');
+    if(!ok)return;
+    x=e.touches[0].clientX;y=e.touches[0].clientY;
+    if(root.classList.contains('nav-open'))return;
+    /* chỉ mở khi bắt đầu ở nửa trái, và không phải đang kéo ngang một bảng hay ô nhập */
+    if(x>window.innerWidth*0.5||e.target.closest('input,select,textarea'))ok=false;
+    for(var el=e.target;ok&&el&&el!==document.body;el=el.parentElement)if(el.scrollLeft>0)ok=false;
+  },{passive:true});
+  function keo(e){
+    if(!ok)return;
+    var dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;
+    if(Math.abs(dx)<45||Math.abs(dx)<Math.abs(dy)*1.3)return;
+    ok=false;mo(dx>0);
+  }
+  document.addEventListener('touchmove',keo,{passive:true});
+  document.addEventListener('touchend',keo,{passive:true});
+})();
+</script>
 </body>
 </html>
